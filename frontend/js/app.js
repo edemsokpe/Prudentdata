@@ -26,98 +26,117 @@ async function loadBundles() {
   const chooser = $("networkChooser");
   const packageSection = $("packageSection");
   const bundleSelect = $("bundle");
+  const orderNetworkSelect = $("orderNetwork");
+  const networkInfo = [
+    { key: "mtn", label: "MTN", className: "mtn", aliases: ["mtn", "mobile telecommunications network"] },
+    { key: "telecel", label: "Telecel", className: "telecel", aliases: ["telecel", "vodafone"] },
+    { key: "airteltigo", label: "AirtelTigo", className: "airteltigo", aliases: ["airteltigo", "airtel tigo", "airtel-tigo", "tigo"] },
+  ];
+  const normalize = (value) => String(value || "").toLowerCase().replace(/[^a-z]/g, "");
+  let bundles = [];
   try {
-    const response = await fetch(API + "/bundles");
+    const response = await fetch(API + "/bundles", { cache: "no-store" });
     if (!response.ok) throw new Error("Could not load bundles");
-    const bundles = await response.json();
-    chooser.textContent = "";
-    grid.textContent = "";
+    const data = await response.json();
+    bundles = Array.isArray(data) ? data : [];
+  } catch {
+    chooser.textContent = "We could not load data packages right now. You can still choose a network; please refresh to load packages.";
+  }
+
+  // Always show all three networks, even if a supplier temporarily has no active bundles.
+  chooser.textContent = "";
+  grid.textContent = "";
+  bundleSelect.textContent = "";
+  orderNetworkSelect.textContent = "";
+  orderNetworkSelect.add(new Option("Choose a network", ""));
+  bundleSelect.add(new Option("Choose a network first", ""));
+  bundleSelect.disabled = true;
+  packageSection.hidden = true;
+
+  function packagesFor(info) {
+    return bundles.filter((b) => info.aliases.some((alias) =>
+      normalize(b.network).includes(normalize(alias)) || normalize(alias).includes(normalize(b.network))
+    ));
+  }
+
+  function populateOrderBundles(info) {
     bundleSelect.textContent = "";
-    packageSection.hidden = true;
+    bundleSelect.add(new Option("Choose a data size", ""));
+    const matching = info ? packagesFor(info) : [];
+    bundleSelect.disabled = !info || matching.length === 0;
+    matching.forEach((b) => bundleSelect.add(new Option(
+      `${b.size_gb}GB – GH₵ ${Number(b.price).toFixed(2)}`, String(b.id)
+    )));
+    if (info && matching.length === 0) bundleSelect.add(new Option("No packages currently available", ""));
+  }
 
-    if (!bundles.length) {
-      chooser.textContent = "Bundles are being updated. Please check again soon.";
-      return;
+  networkInfo.forEach((info) => {
+    orderNetworkSelect.add(new Option(info.label, info.key));
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `network-choice ${info.className}`;
+    card.setAttribute("aria-label", `Buy ${info.label} data`);
+    const logo = document.createElement("span");
+    logo.className = `network-logo ${info.className}`;
+    logo.textContent = info.label;
+    logo.setAttribute("aria-hidden", "true");
+    const action = document.createElement("strong");
+    action.textContent = "Buy data";
+    card.append(logo, action);
+    card.addEventListener("click", () => openNetwork(info));
+    chooser.append(card);
+  });
+
+  orderNetworkSelect.addEventListener("change", () => {
+    const info = networkInfo.find((item) => item.key === orderNetworkSelect.value);
+    populateOrderBundles(info);
+  });
+
+  function openNetwork(info) {
+    orderNetworkSelect.value = info.key;
+    populateOrderBundles(info);
+    const networkBundles = packagesFor(info);
+    grid.textContent = "";
+    $("selectedNetworkTitle").textContent = `${info.label} data packages`;
+    packageSection.hidden = false;
+    chooser.hidden = true;
+    $("networkHeading").textContent = "Choose a data package";
+    if (!networkBundles.length) {
+      const empty = document.createElement("p");
+      empty.textContent = `${info.label} packages are currently unavailable. Please check again later.`;
+      grid.append(empty);
     }
-
-    const networkInfo = [
-      { key: "mtn", label: "MTN", className: "mtn", aliases: ["mtn", "mobile telecommunications network"] },
-      { key: "telecel", label: "Telecel", className: "telecel", aliases: ["telecel", "vodafone"] },
-      { key: "airteltigo", label: "AirtelTigo", className: "airteltigo", aliases: ["airteltigo", "airtel tigo", "airtel-tigo", "tigo"] },
-    ];
-    const available = networkInfo.map((info) => ({
-      ...info,
-      actualName: [...new Set(bundles.map((b) => b.network))].find((name) =>
-        info.aliases.some((alias) => String(name).toLowerCase().replace(/\s+/g, " ").includes(alias))
-      ),
-    })).filter((info) => info.actualName);
-
-    // Preserve visibility of any supplier network not in the three main Ghana networks.
-    [...new Set(bundles.map((b) => b.network))].forEach((name) => {
-      if (!available.some((item) => item.actualName === name)) {
-        available.push({ key: String(name).toLowerCase(), label: name, className: "other", actualName: name });
-      }
-    });
-
-    function openNetwork(info) {
-      const networkBundles = bundles.filter((b) => b.network === info.actualName);
-      grid.textContent = "";
-      $("selectedNetworkTitle").textContent = `${info.label} data packages`;
-      packageSection.hidden = false;
-      chooser.hidden = true;
-      $("networkHeading").textContent = "Choose a data package";
-
-      networkBundles.forEach((b) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "card bundle-card";
-        card.setAttribute("aria-label", `Select ${b.network} ${b.size_gb}GB for GH₵ ${Number(b.price).toFixed(2)}`);
-        const heading = document.createElement("strong");
-        heading.textContent = `${b.size_gb}GB`;
-        const price = document.createElement("span");
-        price.textContent = `GH₵ ${Number(b.price).toFixed(2)}`;
-        const choose = document.createElement("small");
-        choose.textContent = "Tap to select";
-        card.append(heading, price, choose);
-        card.addEventListener("click", () => {
-          bundleSelect.value = String(b.id);
-          grid.querySelectorAll(".bundle-card").forEach((item) => item.classList.remove("selected"));
-          card.classList.add("selected");
-          $("order").scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-        grid.append(card);
-      });
-      window.scrollTo({ top: $("bundles").offsetTop, behavior: "smooth" });
-    }
-
-    available.forEach((info) => {
+    networkBundles.forEach((b) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `network-choice ${info.className}`;
-      card.setAttribute("aria-label", `Buy ${info.label} data`);
-      const logo = document.createElement("span");
-      logo.className = `network-logo ${info.className}`;
-      logo.textContent = info.label === "AirtelTigo" ? "AirtelTigo" : info.label;
-      logo.setAttribute("aria-hidden", "true");
-      const action = document.createElement("strong");
-      action.textContent = "Buy data";
-      card.append(logo, action);
-      card.addEventListener("click", () => openNetwork(info));
-      chooser.append(card);
+      card.className = "card bundle-card";
+      card.setAttribute("aria-label", `Select ${b.network} ${b.size_gb}GB for GH₵ ${Number(b.price).toFixed(2)}`);
+      const heading = document.createElement("strong");
+      heading.textContent = `${b.size_gb}GB`;
+      const price = document.createElement("span");
+      price.textContent = `GH₵ ${Number(b.price).toFixed(2)}`;
+      const choose = document.createElement("small");
+      choose.textContent = "Tap to select";
+      card.append(heading, price, choose);
+      card.addEventListener("click", () => {
+        orderNetworkSelect.value = info.key;
+        populateOrderBundles(info);
+        bundleSelect.value = String(b.id);
+        grid.querySelectorAll(".bundle-card").forEach((item) => item.classList.remove("selected"));
+        card.classList.add("selected");
+        $("order").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      grid.append(card);
     });
-
-    bundles.forEach((b) => {
-      bundleSelect.add(new Option(`${b.network} ${b.size_gb}GB – GH₵ ${Number(b.price).toFixed(2)}`, b.id));
-    });
-    $("backToNetworks").addEventListener("click", () => {
-      packageSection.hidden = true;
-      chooser.hidden = false;
-      $("networkHeading").textContent = "Choose your network";
-      window.scrollTo({ top: $("bundles").offsetTop, behavior: "smooth" });
-    }, { once: true });
-  } catch {
-    chooser.textContent = "Networks and bundles could not load. Please refresh the page.";
+    window.scrollTo({ top: $("bundles").offsetTop, behavior: "smooth" });
   }
+
+  $("backToNetworks").addEventListener("click", () => {
+    packageSection.hidden = true;
+    chooser.hidden = false;
+    $("networkHeading").textContent = "Choose your network";
+    window.scrollTo({ top: $("bundles").offsetTop, behavior: "smooth" });
+  });
 }
 async function placeOrder(event) {
   event.preventDefault();
