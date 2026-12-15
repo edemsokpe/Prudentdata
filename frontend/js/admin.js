@@ -4,6 +4,7 @@ const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const API = (LOCAL ? "http://localhost:8000" : location.origin) + "/api/admin";
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("pdToken") || "";
+let cachedBundles = [];
 async function call(path, method = "GET", body) {
   const response = await fetch(API + path, {
     method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
@@ -38,20 +39,44 @@ async function loadAll() {
     if (o.status === "delivery_failed") actions.push(makeButton("Request refund", async () => { if (confirm("Submit a Paystack refund request?")) await call(`/orders/${o.id}/refund`, "POST"); }));
     cell(row, actions);
   });
-  const bundles = await call("/bundles"); $("bundles").textContent = "";
-  bundles.forEach((bundle) => {
-    const row = $("bundles").insertRow(); const retail = numberInput(bundle.price, "0.01", "0.01");
-    const wholesale = numberInput(bundle.wholesale_price, "0.01"); const product = numberInput(bundle.product_id, "1", "1");
-    const active = document.createElement("input"); active.type = "checkbox"; active.checked = bundle.active === 1;
-    cell(row, bundle.network); cell(row, `${bundle.size_gb}GB`); cell(row, [retail]); cell(row, [wholesale]); cell(row, [product]); cell(row, [active]);
-    cell(row, [makeButton("Save", async () => {
-      await call(`/bundles/${bundle.id}`, "PUT", { name: bundle.name, network: bundle.network, size_gb: Number(bundle.size_gb),
-        price: Number(retail.value), wholesale_price: wholesale.value === "" ? null : Number(wholesale.value),
-        product_id: Number(product.value), active: active.checked ? 1 : 0 });
-      $("bundleMsg").textContent = "Bundle updated.";
-    })]);
+  cachedBundles = await call("/bundles");
+  renderBundleTables();
+}
+
+function renderBundleTables() {
+  const networks = ["MTN", "Telecel", "AirtelTigo"];
+  const ids = { MTN: "bundles-mtn", Telecel: "bundles-telecel", AirtelTigo: "bundles-airteltigo" };
+  networks.forEach((network) => {
+    const tbody = $(ids[network]); tbody.textContent = "";
+    cachedBundles.filter((bundle) => String(bundle.network).toLowerCase() === network.toLowerCase()).forEach((bundle) => {
+      const row = tbody.insertRow();
+      const retail = numberInput(bundle.price, "0.01", "0.01");
+      const wholesale = numberInput(bundle.wholesale_price, "0.01");
+      const product = numberInput(bundle.product_id, "1", "1");
+      const active = document.createElement("input"); active.type = "checkbox"; active.checked = bundle.active === 1;
+      cell(row, `${bundle.size_gb}GB`); cell(row, [retail]); cell(row, [wholesale]); cell(row, [product]); cell(row, [active]);
+      cell(row, [makeButton("Save", async () => {
+        await call(`/bundles/${bundle.id}`, "PUT", { name: bundle.name, network: bundle.network, size_gb: Number(bundle.size_gb),
+          price: Number(retail.value), wholesale_price: wholesale.value === "" ? null : Number(wholesale.value),
+          product_id: Number(product.value), active: active.checked ? 1 : 0 });
+        $("bundleMsg").textContent = `${network} bundle updated.`;
+      })]);
+    });
+    if (!tbody.rows.length) { const row = tbody.insertRow(); const td = row.insertCell(); td.colSpan = 6; td.textContent = `No ${network} bundles found.`; }
   });
 }
+function activateAdminTab(tabName) {
+  ["supplier", "mtn", "telecel", "airteltigo"].forEach((name) => {
+    const selected = name === tabName;
+    $(`tab-${name}`).setAttribute("aria-selected", String(selected));
+    $(`tab-${name}`).tabIndex = selected ? 0 : -1;
+    $(`panel-${name}`).hidden = !selected;
+  });
+}
+["supplier", "mtn", "telecel", "airteltigo"].forEach((name) => {
+  $(`tab-${name}`).addEventListener("click", () => activateAdminTab(name));
+});
+
 function renderProducts(data) {
   const box = $("products"); box.textContent = "";
   const pre = document.createElement("pre"); pre.textContent = JSON.stringify(data, null, 2); box.append(pre);

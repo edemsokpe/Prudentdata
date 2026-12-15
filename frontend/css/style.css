@@ -26,10 +26,18 @@ section, .top, footer { padding: 1.5rem 1.25rem; max-width: 52rem; margin: 0 aut
 .btn { display: inline-block; background: var(--yellow); color: var(--navy); font-weight: 700; border: 0; border-radius: .4rem; padding: .8rem 1.4rem; text-decoration: none; cursor: pointer; font-size: 1rem; }
 .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 
-/* Bundle list */
-.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+/* Network tabs and bundle list */
+.network-tabs { display: flex; gap: .5rem; overflow-x: auto; padding: .25rem 0 .75rem; margin-bottom: .75rem; border-bottom: 1px solid #d5dde8; }
+.network-tab { flex: 0 0 auto; border: 1px solid #c7d2e0; border-radius: .5rem .5rem 0 0; background: #e9eef5; color: var(--navy); padding: .7rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer; }
+.network-tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.network-tab:focus-visible, .bundle-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 .card { background: #fff; border: 1px solid #d5dde8; border-radius: .5rem; padding: 1rem; }
-.card strong { font-size: 1.6rem; color: var(--navy); }
+.bundle-card { display: grid; gap: .25rem; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.bundle-card strong { display: block; font-size: 1.5rem; color: var(--navy); }
+.bundle-card span { font-weight: 700; }
+.bundle-card small { color: #65758b; }
+.bundle-card.selected { border: 2px solid var(--green); background: #f0fff6; }
 
 /* Forms */
 form { display: grid; gap: .8rem; max-width: 26rem; }
@@ -67,3 +75,13 @@ td button { margin-right: .3rem; padding: .3rem .6rem; cursor: pointer; }
 /* Price boxes in the admin table */
 td input { width: 7rem; padding: .4rem; }
 h3 { margin-bottom: .5rem; }
+
+
+/* Admin product tabs: keep all four sections in one horizontal tab row. */
+.admin-tabs { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; padding: .35rem 0 .75rem; margin: .5rem 0 1rem; border-bottom: 1px solid #d5dde8; }
+.admin-tab { flex: 0 0 auto; border: 1px solid #c7d2e0; border-radius: .5rem .5rem 0 0; background: #e9eef5; color: var(--navy); padding: .7rem .9rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.admin-tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.admin-tab:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.admin-tab-panel { padding: .5rem 0 1rem; max-width: none; }
+.admin-tab-panel[hidden] { display: none; }
+.admin-tab-panel .btn { margin: 0 .4rem .5rem 0; }
