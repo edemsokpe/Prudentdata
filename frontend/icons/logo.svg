@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="PrudentData logo">
+  <rect width="1024" height="1024" rx="200" fill="#0b2545"/>
+  <rect x="320" y="255" width="400" height="340" rx="170" fill="#ffc900"/>
+  <rect x="462" y="365" width="138" height="120" rx="60" fill="#0b2545"/>
+  <rect x="320" y="255" width="130" height="515" rx="24" fill="#ffc900"/>
+  <rect x="520" y="710" width="40" height="60" rx="10" fill="#ffc900"/>
+  <rect x="585" y="670" width="40" height="100" rx="10" fill="#ffc900"/>
+  <rect x="650" y="620" width="40" height="150" rx="10" fill="#ffc900"/>
+</svg>

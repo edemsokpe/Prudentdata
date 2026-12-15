@@ -1,0 +1,45 @@
+# PrudentData Render Blueprint. Secret values are entered in the Render dashboard.
+services:
+  - type: web
+    name: prudentdata-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DATABASE_URL
+        fromDatabase:
+          name: prudentdata-db
+          property: connectionString
+      - key: PAYSTACK_SECRET
+        sync: false
+      - key: RESELLER_URL
+        value: https://www.dataminesgh.com/api/reseller/v1
+      - key: RESELLER_KEY
+        sync: false
+      - key: DATAMINES_WEBHOOK_SECRET
+        sync: false
+      - key: DELIVERY_LIVE
+        value: "false"
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_URL
+        value: https://prudentdata.onrender.com
+      - key: ALLOWED_ORIGIN
+        value: https://prudentdata.onrender.com
+
+  - type: static
+    name: prudentdata
+    rootDir: frontend
+    staticPublishPath: .
+
+databases:
+  - name: prudentdata-db
+    plan: free

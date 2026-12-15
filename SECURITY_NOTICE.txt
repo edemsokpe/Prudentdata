@@ -1,0 +1,14 @@
+SECURITY NOTICE
+
+The ZIP originally supplied for review contained a backend/.env file with populated credentials.
+That file has been excluded from this corrected package. Treat every credential in the original
+file as exposed and rotate/revoke it before further deployment:
+
+- Paystack secret key
+- Data Mines API key
+- Admin password
+- Database password/connection credentials (if valid)
+- Application signing secret
+
+Enter new values only in the Render backend service Environment settings. Do not commit a real
+.env file to GitHub. The included backend/.env.example contains placeholders only.

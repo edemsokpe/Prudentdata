@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GH">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track Your Data Order | PrudentData</title>
+  <meta name="description" content="Enter your transaction ID to see if your PrudentData order has been paid and delivered.">
+  <link rel="canonical" href="https://prudentdata.onrender.com/track.html">
+  <!-- PWA: lets customers install PrudentData on their phone -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/"><img src="icons/logo.svg" alt="" width="32" height="32">PrudentData</a>
+    <nav aria-label="Main menu"><a href="/#bundles">Bundles</a><a href="track.html">Track Order</a></nav>
+  </header>
+
+  <main>
+    <section>
+      <h1>Track your order</h1>
+      <form id="trackForm">
+        <label for="txn">Transaction ID</label>
+        <input id="txn" placeholder="PD1A2B3C4D5E" required>
+        <label for="trackPhone">Phone number</label>
+        <input id="trackPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="0241234567" required>
+        <button class="btn" type="submit">Track order</button>
+      </form>
+      <p id="trackMsg" class="msg" role="status"></p>
+      <ol id="steps" class="steps"></ol>
+    </section>
+  </main>
+
+  <footer><p>Need help? Call <a href="tel:+233533169524">+233 53 316 9524</a> or <a href="https://wa.me/233533169524">chat on WhatsApp</a>.</p></footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
