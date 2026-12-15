@@ -148,3 +148,9 @@ h3 { margin-bottom: .5rem; }
   .network-logo.airteltigo { font-size: .7rem; }
   .network-choice > strong { font-size: .9rem; }
 }
+
+
+/* Footer admin shortcut: keep it clickable but visually like ordinary text. */
+footer .footer-admin-link { color: inherit; text-decoration: none; font-weight: inherit; }
+footer .footer-admin-link:hover, footer .footer-admin-link:active { text-decoration: none; color: inherit; }
+footer .footer-admin-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
