@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <!-- Structured data helps Google understand the business -->
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Organization","name":"PrudentData","url":"https://prudentdata.onrender.com/","description":"Sells MTN, Telecel and AirtelTigo data bundles in Ghana with automatic delivery.","telephone":"+233533169524","email":"Prudenttechacademy@gmail.com"}
@@ -40,7 +40,8 @@
 
     <section id="bundles">
       <h2>Data bundles</h2>
-      <div id="bundleGrid" class="grid"><p>Loading bundles...</p></div>
+      <div id="networkTabs" class="network-tabs" role="tablist" aria-label="Choose mobile network"></div>
+      <div id="bundleGrid" class="grid" role="tabpanel" aria-live="polite"><p>Loading bundles...</p></div>
     </section>
 
     <section id="order">
@@ -67,7 +68,7 @@
     </section>
   </main>
 
-  <footer><p>PrudentData. Already ordered? <a href="track.html">Track your order</a>.</p></footer>
+  <footer><p>PrudentData. Already ordered? <a href="track.html">Track your order</a>.</p><p>Developed by <a href="admin.html">Prudent</a>.</p></footer>
   <script src="js/app.js"></script>
 </body>
 </html>
