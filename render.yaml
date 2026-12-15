@@ -1,11 +1,12 @@
-# PrudentData Render Blueprint. Secret values are entered in the Render dashboard.
+# PrudentData: one FastAPI Web Service serves both the frontend and API.
+# PostgreSQL remains a separate managed database resource.
 services:
   - type: web
-    name: prudentdata-api
+    name: prudentdata
     runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    rootDir: .
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -17,7 +18,7 @@ services:
       - key: PAYSTACK_SECRET
         sync: false
       - key: RESELLER_URL
-        value: https://www.dataminesgh.com/api/reseller/v1
+        value: https://dataminesgh.com/api/reseller/v1
       - key: RESELLER_KEY
         sync: false
       - key: DATAMINES_WEBHOOK_SECRET
@@ -34,11 +35,6 @@ services:
         value: https://prudentdata.onrender.com
       - key: ALLOWED_ORIGIN
         value: https://prudentdata.onrender.com
-
-  - type: static
-    name: prudentdata
-    rootDir: frontend
-    staticPublishPath: .
 
 databases:
   - name: prudentdata-db

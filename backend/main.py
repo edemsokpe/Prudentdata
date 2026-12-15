@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()  # Load backend/.env for local development; Render uses dashboard variables.
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from starlette.concurrency import run_in_threadpool
@@ -191,3 +192,9 @@ async def datamines_webhook(request: Request):
     if failed:
         await run_in_threadpool(__import__("service").auto_refund, order_id)
     return {"ok": True}
+
+
+# Serve the customer website from this same Render Web Service.
+# Keep this mount after API routes so /api/* and /health remain available.
+frontend_dir = os.path.join(os.path.dirname(__file__), "..", "frontend")
+app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

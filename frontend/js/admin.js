@@ -1,7 +1,7 @@
 /* PrudentData admin dashboard. */
 "use strict";
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const API = (LOCAL ? "http://localhost:8000" : "https://prudentdata-api.onrender.com") + "/api/admin";
+const API = (LOCAL ? "http://localhost:8000" : location.origin) + "/api/admin";
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("pdToken") || "";
 async function call(path, method = "GET", body) {

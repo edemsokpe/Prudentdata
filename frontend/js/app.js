@@ -1,7 +1,7 @@
 /* PrudentData customer website. */
 "use strict";
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const API = (LOCAL ? "http://localhost:8000" : "https://prudentdata-api.onrender.com") + "/api";
+const API = (LOCAL ? "http://localhost:8000" : location.origin) + "/api";
 const STEPS = [
   ["payment_pending", "Payment Pending"], ["paid", "Payment Confirmed"],
   ["processing", "Data Processing"], ["delivered", "Delivered"],

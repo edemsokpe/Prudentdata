@@ -6,7 +6,7 @@ PrudentData is a Ghana data-bundle storefront built with a static HTML/CSS/JavaS
 
 - `backend/` — FastAPI API, database models, Paystack and Data Mines integrations.
 - `frontend/` — customer website, order tracking, and admin dashboard.
-- `render.yaml` — Render Blueprint for the API, static site, and PostgreSQL database.
+- `render.yaml` — Render Blueprint for one combined FastAPI web service and PostgreSQL database.
 
 ## Important safety defaults
 
@@ -44,7 +44,7 @@ The Blueprint creates:
 - `prudentdata` — static frontend.
 - `prudentdata-db` — PostgreSQL database.
 
-After applying the Blueprint, open the **prudentdata-api** service and set these secret values under **Environment**:
+After applying the Blueprint, open the **prudentdata** service and set these secret values under **Environment**:
 
 | Key | Value |
 |---|---|
@@ -62,9 +62,9 @@ Save the environment variables and deploy. Do not set `DELIVERY_LIVE=true` until
 
 Configure the Paystack webhook URL as:
 
-`https://prudentdata-api.onrender.com/api/paystack/webhook`
+`https://prudentdata.onrender.com/api/paystack/webhook`
 
-The customer callback returns to the website tracking page. The backend verifies each successful payment directly with Paystack before sending a supplier order.
+The customer callback returns to the website tracking page. Frontend API requests use the same website origin. The backend verifies each successful payment directly with Paystack before sending a supplier order.
 
 ## Data Mines configuration
 
@@ -74,7 +74,7 @@ Use the Data Mines reseller API base URL:
 
 Configure its webhook URL as:
 
-`https://prudentdata-api.onrender.com/api/datamines/webhook`
+`https://prudentdata.onrender.com/api/datamines/webhook`
 
 Set the webhook signing secret in `DATAMINES_WEBHOOK_SECRET`. Confirm the exact signing secret and webhook setup in your Data Mines dashboard/documentation.
 
