@@ -1,6 +1,6 @@
 /* PrudentData service worker: makes the site installable and keeps pages available offline. */
 "use strict";
-const CACHE = "prudentdata-v3";
+const CACHE = "prudentdata-v4";
 const FILES = ["/", "/index.html", "/track.html", "/css/style.css", "/js/app.js", "/icons/logo.svg"];
 
 // Save the main pages when the app is first installed.

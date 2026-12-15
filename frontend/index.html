@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
   <!-- Structured data helps Google understand the business -->
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Organization","name":"PrudentData","url":"https://prudentdata.onrender.com/","description":"Sells MTN, Telecel and AirtelTigo data bundles in Ghana with automatic delivery.","telephone":"+233533169524","email":"Prudenttechacademy@gmail.com"}
@@ -34,14 +34,23 @@
   <main>
     <section class="hero">
       <h1>Buy affordable data bundles in Ghana</h1>
-      <p>Choose MTN, Telecel or AirtelTigo. Pay securely with Mobile Money and track your order.</p>
-      <a class="btn" href="#order">Buy data now</a>
+      <p>Buy mobile data quickly and securely, with automatic delivery after payment.</p>
+      <a class="btn" href="#bundles">Buy data</a>
     </section>
 
-    <section id="bundles">
-      <h2>Data bundles</h2>
-      <div id="networkTabs" class="network-tabs" role="tablist" aria-label="Choose mobile network"></div>
-      <div id="bundleGrid" class="grid" role="tabpanel" aria-live="polite"><p>Loading bundles...</p></div>
+    <section id="bundles" aria-labelledby="networkHeading">
+      <h2 id="networkHeading">Choose your network</h2>
+      <p class="network-intro">Select your network to see the available data packages.</p>
+      <div id="networkChooser" class="network-chooser" aria-label="Available mobile networks">
+        <p>Loading networks...</p>
+      </div>
+      <div id="packageSection" hidden>
+        <div class="package-heading">
+          <button id="backToNetworks" class="back-btn" type="button">← All networks</button>
+          <h2 id="selectedNetworkTitle">Choose a data package</h2>
+        </div>
+        <div id="bundleGrid" class="grid" aria-live="polite"></div>
+      </div>
     </section>
 
     <section id="order">
