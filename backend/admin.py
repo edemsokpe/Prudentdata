@@ -115,7 +115,7 @@ def list_bundles():
 def add_bundle(data: BundleIn):
     with Session() as db:
         if db.query(Bundle).filter_by(product_id=data.product_id).first():
-            raise HTTPException(409, "That Data Mines product ID is already assigned")
+            raise HTTPException(409, "That Qwiktop plan ID is already assigned")
         db.add(Bundle(**data.model_dump()))
         db.commit()
     return {"ok": True}
@@ -129,24 +129,24 @@ def update_bundle(bundle_id: int, data: BundleIn):
             raise HTTPException(404, "Bundle not found")
         duplicate = db.query(Bundle).filter(Bundle.product_id == data.product_id, Bundle.id != bundle_id).first()
         if duplicate:
-            raise HTTPException(409, "That Data Mines product ID is already assigned")
+            raise HTTPException(409, "That Qwiktop plan ID is already assigned")
         for key, value in data.model_dump().items():
             setattr(bundle, key, value)
         db.commit()
     return {"ok": True}
 
 
-@router.get("/datamines/products", dependencies=[Depends(require_admin)])
-def datamines_products():
+@router.get("/qwiktop/products", dependencies=[Depends(require_admin)])
+def qwiktop_products(network: str | None = None):
     try:
-        return list_products()
+        return list_products(network)
     except Exception as exc:
-        raise HTTPException(502, "Could not load Data Mines products. Check supplier credentials and URL.") from exc
+        raise HTTPException(502, "Could not load Qwiktop data plans. Check the API key and base URL.") from exc
 
 
-@router.get("/datamines/balance", dependencies=[Depends(require_admin)])
-def datamines_balance():
+@router.get("/qwiktop/balance", dependencies=[Depends(require_admin)])
+def qwiktop_balance():
     try:
         return get_supplier_balance()
     except Exception as exc:
-        raise HTTPException(502, "Could not load Data Mines wallet balance.") from exc
+        raise HTTPException(502, "Could not load Qwiktop wallet balance.") from exc

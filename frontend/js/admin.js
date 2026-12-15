@@ -64,8 +64,8 @@ $("loginForm").addEventListener("submit", async (event) => {
 });
 $("searchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAll().catch((e) => alert(e.message)); });
 $("logout").addEventListener("click", logout);
-$("loadProducts").addEventListener("click", async () => { try { renderProducts(await call("/datamines/products")); } catch (e) { $("supplierMsg").textContent = e.message; } });
-$("loadBalance").addEventListener("click", async () => { try { $("supplierMsg").textContent = JSON.stringify(await call("/datamines/balance")); } catch (e) { $("supplierMsg").textContent = e.message; } });
+$("loadProducts").addEventListener("click", async () => { try { renderProducts(await call("/qwiktop/products")); } catch (e) { $("supplierMsg").textContent = e.message; } });
+$("loadBalance").addEventListener("click", async () => { try { $("supplierMsg").textContent = JSON.stringify(await call("/qwiktop/balance")); } catch (e) { $("supplierMsg").textContent = e.message; } });
 $("addForm").addEventListener("submit", async (event) => {
   event.preventDefault(); const size = Number($("newSize").value);
   try {

@@ -5,6 +5,7 @@ import os
 import secrets
 import threading
 from decimal import Decimal
+from datetime import datetime
 
 from dotenv import load_dotenv
 load_dotenv()  # Load backend/.env for local development; Render uses dashboard variables.
@@ -26,7 +27,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in allowed_origin.split(",") if origin.strip()],
     allow_methods=["GET", "POST", "PUT", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-DataMines-Event", "X-DataMines-Signature", "X-DataMines-Delivery"],
+    allow_headers=["Authorization", "Content-Type", "X-Qwiktop-Signature"],
 )
 app.include_router(admin.router)
 
@@ -157,36 +158,44 @@ def track_order(request: Request, transaction_id: str, phone: str):
                 "status": order.status, "created_at": order.created_at.isoformat()}
 
 
-@app.post("/api/datamines/webhook")
-async def datamines_webhook(request: Request):
-    """Validate supplier webhook signature and reconcile the associated order."""
-    signing_secret = os.getenv("DATAMINES_WEBHOOK_SECRET", "")
+@app.post("/api/qwiktop/webhook")
+async def qwiktop_webhook(request: Request):
+    """Verify Qwiktop's signed transaction.updated event and reconcile the order."""
+    signing_secret = os.getenv("QWIKTOP_WEBHOOK_SECRET", "").strip()
     if not signing_secret:
-        raise HTTPException(503, "Data Mines webhook secret is not configured")
+        raise HTTPException(503, "Qwiktop webhook secret is not configured")
     body = await request.body()
-    supplied = request.headers.get("x-datamines-signature", "")
+    supplied = request.headers.get("x-qwiktop-signature", "")
     digest = hmac.new(signing_secret.encode(), body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(supplied.removeprefix("sha256="), digest):
-        raise HTTPException(401, "Invalid Data Mines signature")
-    event = await request.json()
-    payload = event.get("order") or {}
-    client_ref = payload.get("client_ref")
-    if not client_ref:
+        raise HTTPException(401, "Invalid Qwiktop signature")
+    try:
+        event = await request.json()
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid webhook JSON") from exc
+    if event.get("event") != "transaction.updated":
+        return {"ok": True}
+    payload = event.get("data") or {}
+    reference = str(payload.get("reference") or "").strip()
+    status = str(payload.get("status") or "").lower()
+    if not reference:
         return {"ok": True}
     with Session() as db:
-        order = db.query(Order).filter_by(datamines_client_ref=client_ref).first()
+        order = db.query(Order).filter_by(datamines_reference=reference).first()
         if not order:
+            # The webhook may arrive before the purchase response is committed. Do not
+            # guess which order it belongs to; Qwiktop status polling will reconcile it.
             return {"ok": True}
-        status = str(payload.get("status", "")).lower()
-        # Never reverse a refund workflow based on a late supplier notification.
         if order.status not in {"refunding", "refund_pending", "refund_review", "refunded"}:
-            if status in {"success", "delivered"}:
+            if status in {"success", "delivered", "completed"}:
                 order.status = "delivered"
-            elif status in {"failed", "refunded"}:
+                order.last_error = None
+            elif status in {"failed", "refunded", "cancelled", "error"}:
                 order.status = "delivery_failed"
-            elif status in {"pending", "processing"}:
+                order.last_error = f"Qwiktop transaction status: {status}"[:500]
+            elif status in {"pending", "processing", "queued"}:
                 order.status = "processing"
-        order.datamines_reference = payload.get("reference") or order.datamines_reference
+        order.updated_at = datetime.utcnow()
         db.commit()
         order_id, failed = order.id, order.status == "delivery_failed"
     if failed:

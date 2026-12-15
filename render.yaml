@@ -17,11 +17,11 @@ services:
           property: connectionString
       - key: PAYSTACK_SECRET
         sync: false
-      - key: RESELLER_URL
-        value: https://dataminesgh.com/api/reseller/v1
-      - key: RESELLER_KEY
+      - key: QWIKTOP_BASE_URL
+        value: https://qwiktop.com/api/v1
+      - key: QWIKTOP_API_KEY
         sync: false
-      - key: DATAMINES_WEBHOOK_SECRET
+      - key: QWIKTOP_WEBHOOK_SECRET
         sync: false
       - key: DELIVERY_LIVE
         value: "false"

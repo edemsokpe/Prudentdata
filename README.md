@@ -1,19 +1,19 @@
 # PrudentData
 
-PrudentData is a Ghana data-bundle storefront built with a static HTML/CSS/JavaScript frontend, Python FastAPI backend, PostgreSQL, Paystack Hosted Checkout, and the Data Mines reseller API.
+PrudentData is a Ghana data-bundle storefront built with a static HTML/CSS/JavaScript frontend, Python FastAPI backend, PostgreSQL, Paystack Hosted Checkout, and the Qwiktop reseller API.
 
 ## Project layout
 
-- `backend/` — FastAPI API, database models, Paystack and Data Mines integrations.
+- `backend/` — FastAPI API, database models, Paystack and Qwiktop integrations.
 - `frontend/` — customer website, order tracking, and admin dashboard.
 - `render.yaml` — Render Blueprint for one combined FastAPI web service and PostgreSQL database.
 
 ## Important safety defaults
 
-- `DELIVERY_LIVE=false` is intentional. Orders are not sent to Data Mines while this is false.
-- No sample or invented bundles are seeded. Add only products verified from your own Data Mines account.
+- `DELIVERY_LIVE=false` is intentional. Orders are not sent to Qwiktop while this is false.
+- No sample or invented bundles are seeded. Add only plans returned by your own Qwiktop API key.
 - A supplier `pending` or `processing` reply is never shown as delivered.
-- Uncertain supplier outcomes are checked by the same Data Mines `client_ref`; the app does not blindly create a second order.
+- Uncertain supplier outcomes are checked by the saved Qwiktop transaction reference; the app does not blindly create a second order.
 - Refund requests are labelled `refund_pending` after Paystack accepts the request. This does not claim the money has settled back to the customer.
 - Never commit `.env` or paste API secrets into source code, screenshots, or chat.
 
@@ -38,25 +38,21 @@ The application loads `backend/.env` for local development. Render injects dashb
 
 ## Render deployment
 
-The Blueprint creates:
-
-- `prudentdata-api` — FastAPI backend.
-- `prudentdata` — static frontend.
-- `prudentdata-db` — PostgreSQL database.
+The Blueprint defines one FastAPI web service that serves both the backend API and the static frontend, plus the `prudentdata-db` PostgreSQL database.
 
 After applying the Blueprint, open the **prudentdata** service and set these secret values under **Environment**:
 
 | Key | Value |
 |---|---|
 | `PAYSTACK_SECRET` | Paystack test secret key initially (`sk_test_...`) |
-| `RESELLER_KEY` | Your private Data Mines API key |
-| `DATAMINES_WEBHOOK_SECRET` | Signing secret configured in the Data Mines dashboard |
+| `QWIKTOP_API_KEY` | Your private Qwiktop API key |
+| `QWIKTOP_WEBHOOK_SECRET` | Optional signing secret configured for your Qwiktop webhook |
 | `ADMIN_USER` | A new admin username |
 | `ADMIN_PASSWORD` | A strong, unique admin password |
 
-The Blueprint provides `DATABASE_URL`, `RESELLER_URL`, `SECRET_KEY`, `SITE_URL`, `ALLOWED_ORIGIN`, and `DELIVERY_LIVE=false`.
+The Blueprint provides `DATABASE_URL`, `QWIKTOP_BASE_URL`, `SECRET_KEY`, `SITE_URL`, `ALLOWED_ORIGIN`, and `DELIVERY_LIVE=false`. Add `QWIKTOP_API_KEY` as a secret in Render. Keep `DELIVERY_LIVE=false` during catalogue and sandbox checks.
 
-Save the environment variables and deploy. Do not set `DELIVERY_LIVE=true` until the Data Mines product IDs and prices have been verified, webhook delivery has been tested, and you have explicitly decided to enable real fulfilment.
+Save the environment variables and deploy. Do not set `DELIVERY_LIVE=true` until the Qwiktop plan IDs and prices have been verified, webhook delivery has been tested, and you have explicitly decided to enable real fulfilment.
 
 ## Paystack configuration
 
@@ -66,19 +62,19 @@ Configure the Paystack webhook URL as:
 
 The customer callback returns to the website tracking page. Frontend API requests use the same website origin. The backend verifies each successful payment directly with Paystack before sending a supplier order.
 
-## Data Mines configuration
+## Qwiktop configuration
 
-Use the Data Mines reseller API base URL:
+Use the Qwiktop reseller API base URL:
 
-`https://www.dataminesgh.com/api/reseller/v1`
+`https://qwiktop.com/api/v1`
 
 Configure its webhook URL as:
 
-`https://prudentdata.onrender.com/api/datamines/webhook`
+`https://prudentdata.onrender.com/api/qwiktop/webhook`
 
-Set the webhook signing secret in `DATAMINES_WEBHOOK_SECRET`. Confirm the exact signing secret and webhook setup in your Data Mines dashboard/documentation.
+Set the webhook signing secret in `QWIKTOP_WEBHOOK_SECRET`. Configure the same secret and webhook URL in your Qwiktop Developer settings. The webhook signature is HMAC-SHA256 in `X-Qwiktop-Signature`.
 
-The admin dashboard (`/admin.html`) can fetch the supplier products and wallet balance. The returned product structure is shown as JSON because the supplier's exact account catalogue must be inspected before importing it. Add products with their verified network, size, product ID, wholesale cost, and retail price. Retail price should be calculated as wholesale price + GH₵0.70 only after confirming the account-specific wholesale cost.
+The admin dashboard (`/admin.html`) can fetch Qwiktop data plans and wallet balance. The returned Qwiktop catalogue is shown as JSON for inspection. Add each plan with its verified network, size, Qwiktop plan ID, wholesale cost, and retail price. The plan ID is the `id` returned by `GET /data-plans`; it is not the bundle size. Set wholesale cost from your account response and choose the retail price separately.
 
 ## Database migration note
 
@@ -87,10 +83,10 @@ On startup, the API creates missing tables and adds the columns required by this
 ## Before accepting real orders
 
 - Rotate any credentials that were present in the previously shared ZIP archive.
-- Confirm the Data Mines API key and account wallet.
-- Confirm every product ID and wholesale price from your agent API response.
+- Confirm the Qwiktop API key and account wallet.
+- Confirm every Qwiktop plan ID and wholesale price from your API response.
 - Test Paystack using test credentials.
-- Test the Data Mines products and balance endpoints without placing a paid order.
+- Test the Qwiktop data plans and balance endpoints without placing a paid order.
 - Test webhook signatures and order status reconciliation.
 - Verify Paystack refund handling and the provider's final refund status.
 - Only then consider enabling live delivery and live Paystack credentials.

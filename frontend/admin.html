@@ -19,10 +19,10 @@
       <h2>Orders</h2><form id="searchForm"><input id="search" placeholder="Search transaction ID or phone"></form>
       <div class="table-wrap"><table><thead><tr><th>Transaction</th><th>Phone</th><th>GH₵</th><th>Status</th><th>Tries</th><th>Actions</th></tr></thead><tbody id="orders"></tbody></table></div>
       <h2>Bundles and prices</h2><p>Retail prices are the prices customers pay. Wholesale prices are your supplier costs.</p>
-      <div class="table-wrap"><table><thead><tr><th>Network</th><th>Bundle</th><th>Retail GH₵</th><th>Wholesale GH₵</th><th>Data Mines ID</th><th>Active</th><th></th></tr></thead><tbody id="bundles"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Network</th><th>Bundle</th><th>Retail GH₵</th><th>Wholesale GH₵</th><th>Qwiktop Plan ID</th><th>Active</th><th></th></tr></thead><tbody id="bundles"></tbody></table></div>
       <p id="bundleMsg" class="msg" role="status"></p>
-      <h3>Data Mines products</h3><button id="loadProducts" class="btn" type="button">Load supplier products</button>
-      <button id="loadBalance" class="btn" type="button">Check supplier wallet</button><p id="supplierMsg" class="msg" role="status"></p>
+      <h3>Qwiktop data plans</h3><button id="loadProducts" class="btn" type="button">Load Qwiktop plans</button>
+      <button id="loadBalance" class="btn" type="button">Check Qwiktop wallet</button><p id="supplierMsg" class="msg" role="status"></p>
       <div id="products" class="table-wrap"></div>
       <h3>Add a bundle</h3>
       <form id="addForm">
@@ -30,7 +30,7 @@
         <label for="newSize">Size (GB)</label><input id="newSize" type="number" min="0.1" step="0.1" required>
         <label for="newPrice">Retail price (GH₵)</label><input id="newPrice" type="number" min="0.01" step="0.01" required>
         <label for="newWholesale">Wholesale price (GH₵)</label><input id="newWholesale" type="number" min="0" step="0.01">
-        <label for="newProduct">Data Mines product ID</label><input id="newProduct" type="number" min="1" required>
+        <label for="newProduct">Qwiktop plan ID</label><input id="newProduct" type="number" min="1" required>
         <button class="btn" type="submit">Add bundle</button>
       </form>
     </section>

@@ -1,4 +1,4 @@
-"""Order delivery, supplier status polling, refunds and simple rate limiting."""
+"""Order delivery, Qwiktop status polling, refunds and simple rate limiting."""
 import logging
 import time
 from datetime import datetime, timedelta
@@ -22,12 +22,11 @@ def too_many(key: str, limit: int = 10, window: int = 60) -> bool:
 
 
 def process_delivery(order_id: int, statuses=("paid", "delivery_failed", "processing", "delivery_review")) -> str:
-    """Claim an order atomically; submit once, then poll by the same client_ref."""
+    """Submit once, save Qwiktop's reference, and poll only by that reference."""
     with Session() as db:
         current = db.query(Order.status).filter(Order.id == order_id).scalar()
         if current not in statuses:
             return "skipped"
-        # A distinct in-flight state prevents webhook, admin and retry workers racing.
         claim_status = "submitting" if current in {"paid", "delivery_failed"} else "checking_supplier"
         claimed = db.query(Order).filter(Order.id == order_id, Order.status == current).update(
             {Order.status: claim_status, Order.updated_at: datetime.utcnow()}, synchronize_session=False)
@@ -36,22 +35,34 @@ def process_delivery(order_id: int, statuses=("paid", "delivery_failed", "proces
             return "skipped"
         order = db.get(Order, order_id)
         bundle = db.get(Bundle, order.bundle_id)
-        client_ref = order.datamines_client_ref or f"prudentdata-{order.transaction_id}"
-        order.datamines_client_ref = client_ref
+        # Keep the legacy column names to avoid a destructive database migration.
+        supplier_reference = order.datamines_reference
         db.commit()
-        # Any recovered/in-flight/previously accepted order is queried first.
-        poll_only = current in {"processing", "delivery_review", "submitting", "checking_supplier"} or bool(order.datamines_reference)
+
+        # Existing/uncertain orders are never resubmitted. Qwiktop status checks require
+        # the reference returned by the original purchase request.
+        poll_only = current in {"processing", "delivery_review", "submitting", "checking_supplier"} or bool(supplier_reference)
         try:
             if poll_only:
-                reply = get_supplier_order(client_ref=client_ref)
-                result, supplier_ref, error = delivery_state(reply)
+                if not supplier_reference:
+                    result, new_reference, error = "unknown", None, (
+                        "The original Qwiktop request has no saved transaction reference. "
+                        "Do not retry automatically; reconcile this order with Qwiktop support."
+                    )
+                else:
+                    reply = get_supplier_order(supplier_reference)
+                    result, new_reference, error = delivery_state(reply)
             else:
-                result, supplier_ref, error = deliver_data(order.phone, bundle.product_id if bundle else None, client_ref)
+                result, new_reference, error = deliver_data(
+                    order.phone, bundle.product_id if bundle else None,
+                    bundle.network if bundle else "",
+                )
         except Exception as exc:
-            result, supplier_ref, error = "unknown", None, str(exc)
-        if supplier_ref:
-            order.datamines_reference = supplier_ref
-        order.last_error = error
+            result, new_reference, error = "unknown", None, str(exc)
+
+        if new_reference:
+            order.datamines_reference = str(new_reference)[:100]
+        order.last_error = error[:500] if error else None
         if result == "delivered":
             order.status = "delivered"
         elif result == "processing":
@@ -62,9 +73,9 @@ def process_delivery(order_id: int, statuses=("paid", "delivery_failed", "proces
             order.status = "delivery_failed"
             order.retries = MAX_RETRIES
         else:
-            # Never blindly resubmit an order whose first request may have reached the supplier.
+            # Unknown submission outcomes are held for manual reconciliation, never resent.
             order.retries += 1
-            order.status = "delivery_review" if order.retries >= MAX_RETRIES else "processing"
+            order.status = "delivery_review"
         order.updated_at = datetime.utcnow()
         db.commit()
         status = order.status
@@ -85,12 +96,9 @@ def auto_refund(order_id: int) -> str:
         try:
             refund_ref = refund_payment(order.transaction_id)
             order.refund_reference = refund_ref
-            # Paystack accepting the refund request is not the same as final settlement.
             order.status = "refund_pending"
             order.last_error = None
         except Exception as exc:
-            # The request may have reached Paystack even if the response was lost.
-            # Do not automatically issue a second refund; flag for manual reconciliation.
             logging.exception("Refund request needs manual review for order %s", order.transaction_id)
             order.status = "refund_review"
             order.last_error = str(exc)[:500]
@@ -105,7 +113,6 @@ def retry_loop() -> None:
         now = datetime.utcnow()
         with Session() as db:
             due = [o.id for o in db.query(Order).filter(Order.status == "paid")]
-            # Poll accepted/uncertain orders, and recover a worker that stopped mid-request.
             poll = [o.id for o in db.query(Order).filter(
                 Order.status.in_(["processing", "delivery_review", "submitting", "checking_supplier"]),
                 Order.updated_at < now - timedelta(minutes=3))]
