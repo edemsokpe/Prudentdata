@@ -17,7 +17,7 @@
     <section id="dashboard" hidden>
       <div id="stats" class="stats"></div>
       <h2>Orders</h2><form id="searchForm"><input id="search" placeholder="Search transaction ID or phone"></form>
-      <div class="table-wrap"><table><thead><tr><th>Transaction</th><th>Phone</th><th>GH₵</th><th>Status</th><th>Tries</th><th>Actions</th></tr></thead><tbody id="orders"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Transaction</th><th>Phone</th><th>GH₵</th><th>Status</th><th>Tries</th><th>Last error</th><th>Actions</th></tr></thead><tbody id="orders"></tbody></table></div>
       <h2>Manage products and supplier</h2>
       <p>Retail prices are the prices customers pay. Wholesale prices are your supplier costs.</p>
       <div class="admin-tabs" role="tablist" aria-label="Product management sections">
@@ -30,6 +30,8 @@
         <h3>Prudent Data Products</h3>
         <button id="loadProducts" class="btn" type="button">Load Supplier Products</button>
         <button id="loadBalance" class="btn" type="button">Check Supplier Wallet</button>
+        <button id="reloadBundles" class="btn" type="button">Reload plan IDs from Qwiktop</button>
+        <pre id="reloadReport" class="msg" style="white-space:pre-wrap"></pre>
         <p id="supplierMsg" class="msg" role="status"></p>
         <div id="products" class="table-wrap"></div>
       </section>

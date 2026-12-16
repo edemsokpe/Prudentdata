@@ -33,7 +33,7 @@ async function loadAll() {
   });
   const orders = await call("/orders?q=" + encodeURIComponent($("search").value.trim())); $("orders").textContent = "";
   orders.forEach((o) => {
-    const row = $("orders").insertRow(); [o.transaction_id, o.phone, Number(o.amount).toFixed(2), o.status, o.retries].forEach((v) => cell(row, v));
+    const row = $("orders").insertRow(); [o.transaction_id, o.phone, Number(o.amount).toFixed(2), o.status, o.retries, o.last_error || ""].forEach((v) => cell(row, v));
     const actions = [];
     if (["paid", "processing", "delivery_failed", "delivery_review", "submitting", "checking_supplier"].includes(o.status)) actions.push(makeButton("Check / retry", () => call(`/orders/${o.id}/retry`, "POST")));
     if (o.status === "delivery_failed") actions.push(makeButton("Request refund", async () => { if (confirm("Submit a Paystack refund request?")) await call(`/orders/${o.id}/refund`, "POST"); }));
@@ -101,3 +101,21 @@ $("addForm").addEventListener("submit", async (event) => {
   } catch (error) { alert(error.message); }
 });
 if (token) { show(true); loadAll().catch(() => logout()); }
+
+function reportText(r) {
+  const part = (title, list) => list.length ? `\n${title} (${list.length}):\n - ` + list.join("\n - ") : "";
+  return `Qwiktop plans found: ${r.plans_found}` + part("Plan ID corrected", r.matched) + part("New plans (added OFF, set the price then tick Active)", r.new)
+    + part("Old bundles not in Qwiktop (switched OFF)", r.switched_off) + part("WARNING", r.warnings);
+}
+$("reloadBundles").addEventListener("click", async () => {
+  const out = $("reloadReport");
+  try {
+    out.textContent = "Loading Qwiktop plans...";
+    const preview = await call("/qwiktop/reload-bundles?apply=false", "POST");
+    out.textContent = "PREVIEW, nothing changed yet:\n" + reportText(preview);
+    if (!confirm("Qwiktop plans found: " + preview.plans_found + ". Apply these changes now?")) return;
+    const done = await call("/qwiktop/reload-bundles?apply=true", "POST");
+    out.textContent = "DONE:\n" + reportText(done);
+    await loadAll();
+  } catch (e) { out.textContent = e.message; }
+});

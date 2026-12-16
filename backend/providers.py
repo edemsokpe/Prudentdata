@@ -24,10 +24,15 @@ def _paystack(method: str, path: str, payload: dict | None = None) -> dict:
             method, "https://api.paystack.co" + path, json=payload, timeout=25,
             headers={"Authorization": f"Bearer {PAYSTACK_SECRET}"},
         )
-        response.raise_for_status()
-        body = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise ProviderError("Paystack request failed") from exc
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if response.is_error:
+            msg = body.get("message") if isinstance(body, dict) else None
+            raise ProviderError(f"Paystack HTTP {response.status_code}: {msg or 'no message'}")
+    except httpx.HTTPError as exc:
+        raise ProviderError(f"Paystack network error: {type(exc).__name__}") from exc
     if not isinstance(body, dict) or body.get("status") is not True:
         message = body.get("message", "Paystack rejected the request") if isinstance(body, dict) else "Invalid Paystack response"
         raise ProviderError(str(message))
@@ -120,7 +125,8 @@ def delivery_state(reply: dict) -> tuple[str, str | None, str | None]:
     reference = data.get("reference") or reply.get("reference")
     if reply.get("_provider_error") or reply.get("status") == "error":
         code = str(reply.get("code") or data.get("code") or "supplier_error").upper()
-        message = str(reply.get("message") or "Qwiktop rejected the request")
+        message = (f"Qwiktop HTTP {reply.get('_http_status')} {code}: "
+                   + str(reply.get("message") or "Qwiktop rejected the request"))
         # These responses explicitly mean the requested order was not accepted.
         definite = {"INSUFFICIENT_BALANCE", "VALIDATION_ERROR", "INVALID_PHONE", "INVALID_PLAN",
                     "UNAUTHORIZED", "FORBIDDEN", "SERVICE_UNAVAILABLE"}

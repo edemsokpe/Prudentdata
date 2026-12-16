@@ -5,7 +5,7 @@ That file has been excluded from this corrected package. Treat every credential 
 file as exposed and rotate/revoke it before further deployment:
 
 - Paystack secret key
-- Data Mines API key
+- Qwiktop API key
 - Admin password
 - Database password/connection credentials (if valid)
 - Application signing secret

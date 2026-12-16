@@ -102,7 +102,9 @@ def _confirm_paystack_order(reference: str) -> dict | None:
         order = db.query(Order).filter_by(transaction_id=reference).first()
         if not order:
             return None
-        if order.status != "payment_pending":
+        # payment_failed can be wrong: MoMo sometimes reports a failure/timeout and
+        # the debit still goes through. Always re-check these with Paystack.
+        if order.status not in ("payment_pending", "payment_failed"):
             return {"transaction_id": order.transaction_id, "order_code": order.order_code,
                     "status": order.status}
         expected_amount = Decimal(order.amount)
@@ -116,8 +118,9 @@ def _confirm_paystack_order(reference: str) -> dict | None:
         order = db.query(Order).filter_by(transaction_id=reference).with_for_update().first()
         if not order:
             return None
-        if order.status == "payment_pending":
+        if order.status in ("payment_pending", "payment_failed"):
             order.status = "paid"
+            order.last_error = None
             db.commit()
             order_id = order.id
         result = {"transaction_id": order.transaction_id, "order_code": order.order_code,

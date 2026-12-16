@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 
 from db import Bundle, Order, Session
+from catalog import parse_catalog, sync_bundles
 from providers import get_supplier_balance, list_products
 from service import auto_refund, process_delivery, too_many
 
@@ -81,6 +82,7 @@ def orders(q: str = ""):
             query = query.filter((Order.transaction_id == q.upper()) | (Order.phone == q))
         return [{"id": o.id, "transaction_id": o.transaction_id, "phone": o.phone,
                  "amount": float(o.amount), "status": o.status, "retries": o.retries,
+                 "last_error": o.last_error, "supplier_reference": o.datamines_reference,
                  "created_at": o.created_at.isoformat()} for o in query.limit(200)]
 
 
@@ -150,3 +152,22 @@ def qwiktop_balance():
         return get_supplier_balance()
     except Exception as exc:
         raise HTTPException(502, "Could not load Qwiktop wallet balance.") from exc
+
+
+@router.post("/qwiktop/reload-bundles", dependencies=[Depends(require_admin)])
+def reload_bundles(apply: bool = False):
+    """Preview (apply=false) or perform (apply=true) a re-sync of bundle plan IDs with Qwiktop."""
+    try:
+        body = list_products(None)
+    except Exception as exc:
+        raise HTTPException(502, "Could not load Qwiktop data plans. Check the API key and base URL.") from exc
+    if body.get("_provider_error"):
+        raise HTTPException(502, "Qwiktop refused the request: " + str(body.get("message") or body.get("code") or body.get("_http_status")))
+    plans = parse_catalog(body)
+    if not plans:
+        top = list(body.keys())[:10]
+        raise HTTPException(422, "Could not read any plans from Qwiktop's reply (top-level keys: "
+                                 f"{top}). Send this to the developer. Nothing was changed.")
+    with Session() as db:
+        report = sync_bundles(db, plans, apply, Bundle)
+    return {"applied": apply, "plans_found": len(plans), **report}

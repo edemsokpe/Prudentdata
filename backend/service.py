@@ -101,10 +101,38 @@ def auto_refund(order_id: int) -> str:
         except Exception as exc:
             logging.exception("Refund request needs manual review for order %s", order.transaction_id)
             order.status = "refund_review"
-            order.last_error = str(exc)[:500]
+            earlier = (order.last_error or "").split(" || ")[-1]
+            order.last_error = f"REFUND FAILED: {str(exc)[:200]} || DELIVERY: {earlier}"[:500]
         order.updated_at = datetime.utcnow()
         db.commit()
         return order.status
+
+
+def reconcile_payments() -> None:
+    """Re-verify recent unpaid orders with Paystack. Catches MoMo payments that were
+    debited even though the customer was told the payment failed."""
+    from providers import verify_payment
+    cutoff = datetime.utcnow() - timedelta(hours=48)
+    with Session() as db:
+        rows = [(o.id, o.transaction_id, o.amount) for o in db.query(Order).filter(
+            Order.status.in_(["payment_pending", "payment_failed"]), Order.created_at > cutoff)]
+    for order_id, reference, amount in rows:
+        try:
+            if not verify_payment(reference, amount):
+                continue
+        except Exception:
+            continue
+        with Session() as db:
+            order = db.query(Order).filter(Order.id == order_id).with_for_update().first()
+            if order and order.status in ("payment_pending", "payment_failed"):
+                order.status = "paid"
+                order.last_error = None
+                db.commit()
+                moved = True
+            else:
+                moved = False
+        if moved:
+            process_delivery(order_id)
 
 
 def retry_loop() -> None:
@@ -117,6 +145,10 @@ def retry_loop() -> None:
                 Order.status.in_(["processing", "delivery_review", "submitting", "checking_supplier"]),
                 Order.updated_at < now - timedelta(minutes=3))]
             refunds = [o.id for o in db.query(Order).filter(Order.status == "delivery_failed")]
+        try:
+            reconcile_payments()
+        except Exception:
+            logging.exception("Payment reconciliation failed")
         for order_id in due:
             process_delivery(order_id, statuses=("paid",))
         for order_id in poll:
