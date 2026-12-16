@@ -96,6 +96,60 @@ def create_order(data: OrderIn, request: Request):
                 "status": order.status, "payment_url": payment_url}
 
 
+def _confirm_paystack_order(reference: str) -> dict | None:
+    """Verify a Paystack transaction and safely advance its matching pending order."""
+    with Session() as db:
+        order = db.query(Order).filter_by(transaction_id=reference).first()
+        if not order:
+            return None
+        if order.status != "payment_pending":
+            return {"transaction_id": order.transaction_id, "order_code": order.order_code,
+                    "status": order.status}
+        expected_amount = Decimal(order.amount)
+
+    # Never trust the browser return query or webhook payload as proof of payment.
+    if not verify_payment(reference, expected_amount):
+        raise ValueError("Payment verification did not match this order")
+
+    order_id = None
+    with Session() as db:
+        order = db.query(Order).filter_by(transaction_id=reference).with_for_update().first()
+        if not order:
+            return None
+        if order.status == "payment_pending":
+            order.status = "paid"
+            db.commit()
+            order_id = order.id
+        result = {"transaction_id": order.transaction_id, "order_code": order.order_code,
+                  "status": order.status}
+
+    # Only the request that changes pending -> paid starts fulfilment.
+    if order_id is not None:
+        process_delivery(order_id)
+        with Session() as db:
+            order = db.query(Order).filter_by(id=order_id).first()
+            if order:
+                result["status"] = order.status
+    return result
+
+
+@app.get("/api/paystack/confirm")
+async def confirm_payment_return(reference: str):
+    """Customer return fallback: verify with Paystack before updating the order."""
+    reference = reference.strip()
+    if not reference or len(reference) > 100:
+        raise HTTPException(400, "Invalid payment reference")
+    try:
+        result = await run_in_threadpool(_confirm_paystack_order, reference)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(503, "Could not verify payment with Paystack. Please refresh shortly.") from exc
+    if result is None:
+        raise HTTPException(404, "Payment order not found")
+    return {"ok": True, **result}
+
+
 @app.post("/api/paystack/webhook")
 async def payment_webhook(request: Request):
     body = await request.body()
@@ -105,40 +159,32 @@ async def payment_webhook(request: Request):
     expected = hmac.new(PAYSTACK_SECRET.encode(), body, hashlib.sha512).hexdigest()
     if not hmac.compare_digest(expected, signature):
         raise HTTPException(401, "Invalid Paystack signature")
-    event = await request.json()
+    try:
+        event = await request.json()
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid webhook JSON") from exc
     kind, data = event.get("event"), event.get("data") or {}
-    reference = str(data.get("reference") or "")
+    reference = str(data.get("reference") or "").strip()
     if not reference:
         return {"ok": True}
-    with Session() as db:
-        order = db.query(Order).filter_by(transaction_id=reference).first()
-        if not order:
-            return {"ok": True}
-        if kind == "charge.failed":
-            if order.status == "payment_pending":
+    if kind == "charge.failed":
+        with Session() as db:
+            order = db.query(Order).filter_by(transaction_id=reference).with_for_update().first()
+            if order and order.status == "payment_pending":
                 order.status = "payment_failed"
                 db.commit()
-            return {"ok": True}
-        if kind != "charge.success" or order.status != "payment_pending":
-            return {"ok": True}
-        expected_amount = Decimal(order.amount)
-    # Verify directly with Paystack; do not rely only on webhook payload.
+        return {"ok": True}
+    if kind != "charge.success":
+        return {"ok": True}
     try:
-        verified = await run_in_threadpool(verify_payment, reference, expected_amount)
-    except Exception:
-        # Return non-2xx so Paystack can retry the webhook.
-        raise HTTPException(503, "Could not verify payment with Paystack")
-    if not verified:
+        result = await run_in_threadpool(_confirm_paystack_order, reference)
+    except ValueError:
         raise HTTPException(400, "Payment verification did not match this order")
-    with Session() as db:
-        order = db.query(Order).filter_by(transaction_id=reference).with_for_update().first()
-        if not order or order.status != "payment_pending":
-            return {"ok": True}
-        order.status = "paid"
-        db.commit()
-        order_id = order.id
-    await run_in_threadpool(process_delivery, order_id)
-    return {"ok": True}
+    except Exception:
+        # Non-2xx tells Paystack to retry temporary verification failures.
+        raise HTTPException(503, "Could not verify payment with Paystack")
+    # Unknown references are acknowledged; they cannot be mapped to an order safely.
+    return {"ok": True, "matched": result is not None}
 
 
 @app.get("/api/track")

@@ -60,7 +60,7 @@ Configure the Paystack webhook URL as:
 
 `https://prudentdata.onrender.com/api/paystack/webhook`
 
-The customer callback returns to the website tracking page. Frontend API requests use the same website origin. The backend verifies each successful payment directly with Paystack before sending a supplier order.
+The customer callback returns to `https://prudentdata.onrender.com/track.html`. When Paystack redirects the customer back with a `reference`, the tracking page calls `GET /api/paystack/confirm`; the backend independently verifies the transaction with Paystack before advancing the matching pending order and starting delivery. The signed `POST /api/paystack/webhook` remains the server-to-server confirmation path. Both paths use the same idempotent reconciliation function, so a duplicate confirmation does not intentionally submit a second supplier order. Frontend API requests use the same website origin.
 
 ## Qwiktop configuration
 

@@ -182,6 +182,33 @@ async function trackOrder(event) {
     showMessage(msg, error.message || "Unable to check this order right now.", true);
   }
 }
+async function confirmPaystackReturn() {
+  const params = new URLSearchParams(location.search);
+  const reference = params.get("reference");
+  if (!reference) return;
+  const msg = $("trackMsg");
+  if (msg) showMessage(msg, "Confirming your payment securely. Please wait...");
+  try {
+    const response = await fetch(`${API}/paystack/confirm?reference=${encodeURIComponent(reference)}`, { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "We could not confirm your payment yet.");
+    if (msg) {
+      const labels = {
+        paid: "Payment confirmed. Your data order is being processed.",
+        processing: "Payment confirmed. Your data order is being processed.",
+        delivered: "Payment confirmed and your data has been delivered.",
+        delivery_failed: "Payment was confirmed, but data delivery needs attention. Please contact support.",
+      };
+      showMessage(msg, labels[result.status] || `Payment status: ${result.status}. Save your transaction ID: ${result.transaction_id}`,
+        ["payment_failed", "refund_review"].includes(result.status));
+      const txn = $("txn");
+      if (txn) txn.value = result.transaction_id;
+    }
+  } catch (error) {
+    if (msg) showMessage(msg, `${error.message} Your payment may still be processing. Please wait a moment and refresh this page.`, true);
+  }
+}
 if ($("orderForm")) { loadBundles(); $("orderForm").addEventListener("submit", placeOrder); }
 if ($("trackForm")) $("trackForm").addEventListener("submit", trackOrder);
+confirmPaystackReturn();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
