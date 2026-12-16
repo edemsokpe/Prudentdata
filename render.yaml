@@ -11,10 +11,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.3
-      - key: DATABASE_URL
-        fromDatabase:
-          name: prudentdata-db
-          property: connectionString
+      - key: DATABASE_URL   # paste your Neon connection string in the Render dashboard
+        sync: false
       - key: PAYSTACK_SECRET
         sync: false
       - key: QWIKTOP_BASE_URL
@@ -23,8 +21,8 @@ services:
         sync: false
       - key: QWIKTOP_WEBHOOK_SECRET
         sync: false
-      - key: DELIVERY_LIVE
-        value: "false"
+      - key: DELIVERY_LIVE   # set to true in the Render dashboard when ready to sell
+        sync: false
       - key: ADMIN_USER
         sync: false
       - key: ADMIN_PASSWORD
@@ -35,7 +33,3 @@ services:
         value: https://prudentdata.onrender.com
       - key: ALLOWED_ORIGIN
         value: https://prudentdata.onrender.com
-
-databases:
-  - name: prudentdata-db
-    plan: free
